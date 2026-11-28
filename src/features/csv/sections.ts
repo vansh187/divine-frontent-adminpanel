@@ -16,7 +16,7 @@ import type {
   PlanChargeHead,
 } from "../../lib/api";
 import { bookingApplicant } from "../../lib/applicants";
-import { titleCase } from "../../lib/format";
+import { istStamp, parseServerTime, titleCase } from "../../lib/format";
 import { paymentMethodLabel } from "../../lib/paymentMethods";
 import { nextPaymentDue, receivedAmount } from "../bookings/bookingMoney";
 import { inventoryStatusLabel } from "../inventory/inventoryLabels";
@@ -48,15 +48,14 @@ const label = (labels: Record<string, string>, value: string | null | undefined)
   value ? (labels[value] ?? titleCase(value)) : "";
 
 /**
- * A timestamp as "2026-11-01 16:00" in the admin's own time zone (IST for the team):
+ * A timestamp as "2026-11-01 16:00" in India time, whatever the admin's own time zone:
  * Excel reads this as a date-time, while ISO "2026-11-01T10:30:00Z" stays text and is in UTC.
  */
 export function stamp(value: string | null | undefined): string {
   if (!value) return "";
-  const d = new Date(value);
+  const d = parseServerTime(value);
   if (Number.isNaN(d.getTime())) return value;
-  const p = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  return istStamp(d);
 }
 
 const PROJECTS: Record<string, string> = {

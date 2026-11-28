@@ -13,7 +13,7 @@ import {
   type ApiPaymentMilestone,
   type InstallmentPaymentMethod,
 } from "../../lib/api";
-import { formatCurrency, formatDate, formatDateTime, localDateISO } from "../../lib/format";
+import { formatCurrency, formatDate, formatDateTime, istDateISO } from "../../lib/format";
 import { planTitle } from "./planTitle";
 
 const METHOD_LABEL: Record<InstallmentPaymentMethod, string> = {
@@ -50,7 +50,7 @@ const NOTE_MAX_LENGTH = 500;
  */
 function isPayableNow(payEnabledFrom: string | null | undefined) {
   if (!payEnabledFrom) return true;
-  if (/^\d{4}-\d{2}-\d{2}$/.test(payEnabledFrom)) return payEnabledFrom <= localDateISO();
+  if (/^\d{4}-\d{2}-\d{2}$/.test(payEnabledFrom)) return payEnabledFrom <= istDateISO();
   const time = new Date(payEnabledFrom).getTime();
   return Number.isNaN(time) || time <= Date.now();
 }

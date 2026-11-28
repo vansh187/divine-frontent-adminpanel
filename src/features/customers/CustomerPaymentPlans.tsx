@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { SectionErrorBoundary } from "../../components/SectionErrorBoundary";
 import { Button } from "../../components/ui/Button";
@@ -11,6 +11,7 @@ import {
   listBookings,
   type ApiBookingDetail,
   type ApiBookingListItem,
+  type ApiCustomerDetail,
   type ApiCustomerPlot,
   type BookingStatus,
 } from "../../lib/api";
@@ -108,14 +109,13 @@ async function listCustomerBookings(accessToken: string, customerId: string) {
  * Every plot of the customer from GET /admin/customers/{id}: those bought offline (loaded from the
  * client's sheets), with their plan, prices and demand letter, and the website bookings' records
  * (for their demand letter's setting on the customer's website account). An older backend
- * without that endpoint (404) just means no offline plots.
+ * without that endpoint (404) just means no offline plots (and no detail).
  */
-async function listPlots(accessToken: string, customerId: string): Promise<ApiCustomerPlot[]> {
+async function loadDetail(accessToken: string, customerId: string): Promise<ApiCustomerDetail | null> {
   try {
-    const detail = await getCustomerDetail(accessToken, customerId);
-    return detail.plots;
+    return await getCustomerDetail(accessToken, customerId);
   } catch (err) {
-    if (err instanceof ApiError && err.status === 404) return [];
+    if (err instanceof ApiError && err.status === 404) return null;
     throw err;
   }
 }
@@ -144,7 +144,21 @@ interface Entry {
 }
 
 /** Mount with key={customerId} so switching customers starts from a clean state. */
-export function CustomerPaymentPlans({ accessToken, customerId }: { accessToken: string; customerId: string }) {
+export function CustomerPaymentPlans({
+  accessToken,
+  customerId,
+  onCustomerLoaded,
+}: {
+  accessToken: string;
+  customerId: string;
+  /** The customer's detail, each time it loads: the page reads its times from it. */
+  onCustomerLoaded?: (detail: ApiCustomerDetail) => void;
+}) {
+  // Kept in a ref so a new callback each render never reloads the plots.
+  const onLoaded = useRef(onCustomerLoaded);
+  useEffect(() => {
+    onLoaded.current = onCustomerLoaded;
+  });
   const [entries, setEntries] = useState<Entry[] | null>(null);
   const [truncated, setTruncated] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
@@ -156,11 +170,12 @@ export function CustomerPaymentPlans({ accessToken, customerId }: { accessToken:
 
   useEffect(() => {
     let cancelled = false;
-    listPlots(accessToken, customerId)
-      .then((plots) => {
+    loadDetail(accessToken, customerId)
+      .then((detail) => {
         if (cancelled) return;
         setOfflineError(null);
-        setPlots(plots);
+        setPlots(detail?.plots ?? []);
+        if (detail) onLoaded.current?.(detail);
       })
       .catch((err) => {
         if (cancelled) return;

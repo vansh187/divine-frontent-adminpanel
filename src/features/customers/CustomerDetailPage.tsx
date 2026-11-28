@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { Avatar } from "../../components/ui/Avatar";
 import { BackLink } from "../../components/ui/BackLink";
 import { Card } from "../../components/ui/Card";
 import { StatusBadge } from "../../components/ui/StatusBadge";
-import { ApiError, listCustomers, type ApiCustomer } from "../../lib/api";
+import { ApiError, listCustomers, type ApiCustomer, type ApiCustomerDetail } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { formatDateTime } from "../../lib/format";
+import { CustomerActivity } from "./CustomerActivity";
 import { CustomerPaymentPlans } from "./CustomerPaymentPlans";
 import { customerSourceLabel } from "./customerSource";
 
@@ -35,6 +36,15 @@ export function CustomerDetailPage() {
   const [customer, setCustomer] = useState<ApiCustomer | null>(() => routeCustomer ?? readCachedCustomer(id));
   const [loading, setLoading] = useState(!customer);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // GET /admin/customers/{id}'s own times; the list row's (possibly cached) ones until it loads,
+  // and on an older backend that doesn't send them.
+  const [times, setTimes] = useState<{ id: string; created_at?: string; last_activity_at?: string | null } | null>(null);
+  const onCustomerLoaded = useCallback((detail: ApiCustomerDetail) => {
+    setTimes({ id: detail.id, created_at: detail.created_at, last_activity_at: detail.last_activity_at });
+  }, []);
+  const ownTimes = times && times.id === customer?.id ? times : null;
+  const createdAt = ownTimes?.created_at ?? customer?.created_at;
+  const lastActivityAt = ownTimes?.last_activity_at !== undefined ? ownTimes.last_activity_at : customer?.last_activity_at;
 
   useEffect(() => {
     if (!id || !accessToken || customer?.id === id) return;
@@ -117,43 +127,33 @@ export function CustomerDetailPage() {
                   </div>
                   <div>
                     <dt className="text-xs text-text-muted">Created</dt>
-                    <dd className="font-medium text-text">{formatDateTime(customer.created_at)}</dd>
+                    <dd className="font-medium text-text">{formatDateTime(createdAt)}</dd>
                   </div>
                   <div>
                     <dt className="text-xs text-text-muted">Last activity</dt>
-                    <dd className="font-medium text-text">{formatDateTime(customer.last_activity_at)}</dd>
+                    <dd className="font-medium text-text">{formatDateTime(lastActivityAt)}</dd>
                   </div>
                 </dl>
               </Card>
 
               {accessToken && (
-                <CustomerPaymentPlans key={customer.id} accessToken={accessToken} customerId={customer.id} />
+                <CustomerPaymentPlans
+                  key={customer.id}
+                  accessToken={accessToken}
+                  customerId={customer.id}
+                  onCustomerLoaded={onCustomerLoaded}
+                />
               )}
 
-              <Card className="p-5">
-                <h3 className="mb-4 text-sm font-bold text-text">Activity</h3>
-                <ol className="space-y-4">
-                  <li className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <span className="h-2.5 w-2.5 rounded-full bg-gold" />
-                      <span className="mt-1 h-full w-px flex-1 bg-border" />
-                    </div>
-                    <div className="flex-1 pb-1">
-                      <p className="text-sm font-semibold text-text">Last activity</p>
-                      <p className="text-xs text-text-muted">{formatDateTime(customer.last_activity_at)}</p>
-                    </div>
-                  </li>
-                  <li className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <span className="h-2.5 w-2.5 rounded-full bg-gold" />
-                    </div>
-                    <div className="flex-1 pb-1">
-                      <p className="text-sm font-semibold text-text">Customer record created</p>
-                      <p className="text-xs text-text-muted">{formatDateTime(customer.created_at)}</p>
-                    </div>
-                  </li>
-                </ol>
-              </Card>
+              {accessToken && (
+                <CustomerActivity
+                  key={customer.id}
+                  accessToken={accessToken}
+                  customerId={customer.id}
+                  createdAt={createdAt}
+                  lastActivityAt={lastActivityAt}
+                />
+              )}
             </div>
 
             <div className="space-y-6">

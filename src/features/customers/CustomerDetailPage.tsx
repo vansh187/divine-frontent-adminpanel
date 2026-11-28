@@ -144,19 +144,9 @@ export function CustomerDetailPage() {
                   onCustomerLoaded={onCustomerLoaded}
                 />
               )}
-
-              {accessToken && (
-                <CustomerActivity
-                  key={customer.id}
-                  accessToken={accessToken}
-                  customerId={customer.id}
-                  createdAt={createdAt}
-                  lastActivityAt={lastActivityAt}
-                />
-              )}
             </div>
 
-            <div className="space-y-6">
+            <div className="min-w-0 space-y-6">
               <Card className="p-5">
                 <h3 className="mb-4 text-sm font-bold text-text">Status</h3>
                 <dl className="space-y-3 text-sm">
@@ -177,6 +167,16 @@ export function CustomerDetailPage() {
                   </div>
                 </dl>
               </Card>
+
+              {accessToken && (
+                <CustomerActivity
+                  key={customer.id}
+                  accessToken={accessToken}
+                  customerId={customer.id}
+                  createdAt={createdAt}
+                  lastActivityAt={lastActivityAt}
+                />
+              )}
             </div>
           </div>
         </>

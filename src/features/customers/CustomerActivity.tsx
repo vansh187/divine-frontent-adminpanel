@@ -320,7 +320,7 @@ export function CustomerActivity({ accessToken, customerId, createdAt, lastActiv
     <Card className="p-5">
       <h3 className="mb-4 text-sm font-bold text-text">Activity</h3>
 
-      <dl className="mb-4 grid grid-cols-1 gap-3 text-sm sm:grid-cols-2">
+      <dl className="mb-4 grid grid-cols-1 gap-3 text-sm">
         <div>
           <dt className="text-xs text-text-muted">Last activity</dt>
           <dd className="font-medium text-text">{formatDateTime(lastActivityAt)}</dd>
@@ -331,7 +331,7 @@ export function CustomerActivity({ accessToken, customerId, createdAt, lastActiv
         </div>
       </dl>
 
-      <div className="mb-4 flex flex-wrap items-end gap-3 border-t border-border pt-4">
+      <div className="mb-4 space-y-3 border-t border-border pt-4">
         <div role="group" aria-label="Show" className="flex flex-wrap gap-1.5">
           {FILTERS.map((f) => (
             <button
@@ -350,40 +350,40 @@ export function CustomerActivity({ accessToken, customerId, createdAt, lastActiv
             </button>
           ))}
         </div>
-        <div className="ml-auto flex flex-wrap items-end gap-2 text-xs">
-          <label className="flex flex-col gap-1 text-text-muted">
+        <div className="grid grid-cols-2 gap-2 text-xs">
+          <label className="flex min-w-0 flex-col gap-1 text-text-muted">
             From
             <input
               type="date"
               value={from}
               max={today}
               onChange={(e) => setFrom(e.target.value)}
-              className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text"
+              className="w-full min-w-0 rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text"
             />
           </label>
-          <label className="flex flex-col gap-1 text-text-muted">
+          <label className="flex min-w-0 flex-col gap-1 text-text-muted">
             To
             <input
               type="date"
               value={to}
               max={today}
               onChange={(e) => setTo(e.target.value)}
-              className="rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text"
+              className="w-full min-w-0 rounded-lg border border-border bg-surface px-2 py-1 text-xs text-text"
             />
           </label>
-          {(from || to) && (
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => {
-                setFrom("");
-                setTo("");
-              }}
-            >
-              Clear dates
-            </Button>
-          )}
         </div>
+        {(from || to) && (
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => {
+              setFrom("");
+              setTo("");
+            }}
+          >
+            Clear dates
+          </Button>
+        )}
       </div>
 
       {loading && (
@@ -401,7 +401,8 @@ export function CustomerActivity({ accessToken, customerId, createdAt, lastActiv
       )}
 
       {!loading && !failure && items.length > 0 && (
-        <>
+        // Scrolls inside the card, so a long history never pushes the rest of the column away.
+        <div className="-mr-2 max-h-[36rem] overflow-y-auto pr-2">
           <ol aria-label="Customer activity">
             {items.map((entry, i) => (
               <ActivityRow key={entry.id} entry={entry} last={i === items.length - 1 && !nextCursor} />
@@ -415,7 +416,7 @@ export function CustomerActivity({ accessToken, customerId, createdAt, lastActiv
               </Button>
             </div>
           )}
-        </>
+        </div>
       )}
     </Card>
   );

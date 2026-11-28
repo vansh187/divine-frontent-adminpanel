@@ -88,6 +88,19 @@ describe("CustomerDetailPage", () => {
     expect(listCustomerActivity).toHaveBeenCalledWith("token", "CUST-1", expect.objectContaining({ limit: 20 }));
   });
 
+  it("shows the activity in the side column, right below the status, not under the payment plans", async () => {
+    listBookings.mockResolvedValue({ items: [], pagination: { page: 1, page_size: 100, total_items: 0, total_pages: 0 } });
+    renderPage();
+    await screen.findByText(/no active bookings/);
+
+    const status = screen.getByRole("heading", { name: "Status" }).parentElement!;
+    const activity = activityCard();
+    const profile = screen.getByRole("heading", { name: "Customer Profile" }).parentElement!;
+    expect(activity.parentElement).toBe(status.parentElement);
+    expect(status.nextElementSibling).toBe(activity);
+    expect(profile.parentElement).not.toBe(activity.parentElement);
+  });
+
   it("takes the customer's created and last-activity times from the customer's own record", async () => {
     listBookings.mockResolvedValue({ items: [], pagination: { page: 1, page_size: 100, total_items: 0, total_pages: 0 } });
     getCustomerDetail.mockResolvedValue({

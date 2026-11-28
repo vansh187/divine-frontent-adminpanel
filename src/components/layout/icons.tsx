@@ -122,3 +122,37 @@ export const IconInventory = (props: SVGProps<SVGSVGElement>) => (
     <path d="M3 12h18M12 3v18M7.5 7.5h.01M16.5 16.5h.01" />
   </svg>
 );
+
+export const IconLock = (props: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...props}>
+    <rect x="4.5" y="10.5" width="15" height="10" rx="2" />
+    <path d="M8 10.5V7.5a4 4 0 018 0v3" />
+  </svg>
+);
+
+export const IconRupee = (props: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...props}>
+    <path d="M6.5 4h11M6.5 8.5h11" />
+    <path d="M9 4c3.6 0 5.5 1.8 5.5 4.5S12.6 13 9 13H6.5l7.5 7" />
+  </svg>
+);
+
+export const IconFile = (props: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...props}>
+    <path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z" />
+    <path d="M14 3v5h5" />
+  </svg>
+);
+
+export const IconShield = (props: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...props}>
+    <path d="M12 3l7.5 3v5.5c0 4.6-3.2 8.2-7.5 9.5-4.3-1.3-7.5-4.9-7.5-9.5V6z" />
+    <path d="M9 12l2.2 2.2L15.5 10" />
+  </svg>
+);
+
+export const IconActivity = (props: SVGProps<SVGSVGElement>) => (
+  <svg {...base} {...props}>
+    <path d="M3 12h4l3-8 4 16 3-8h4" />
+  </svg>
+);

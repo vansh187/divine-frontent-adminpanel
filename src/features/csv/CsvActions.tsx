@@ -5,7 +5,7 @@ import { Modal } from "../../components/ui/Modal";
 import { ApiError, importRows, type ImportResult } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
 import { csvBlob } from "../../lib/csv";
-import { localDateISO } from "../../lib/format";
+import { IST, istDateISO } from "../../lib/format";
 import { saveBlob } from "../../lib/download";
 import { createIdempotencyKey } from "../../lib/idempotency";
 import {
@@ -280,7 +280,7 @@ function ExportDialog<T>({
           setError(`There are no ${section.noun} to export. Check the search and filters.`);
           return;
         }
-        saveBlob(file.blob, file.filename ?? `${section.file}-${localDateISO()}.csv`);
+        saveBlob(file.blob, file.filename ?? `${section.file}-${istDateISO()}.csv`);
         rememberFields(section.file, chosen);
         onClose();
         return;
@@ -299,7 +299,7 @@ function ExportDialog<T>({
         setError(`There are no ${section.noun} to export. Check the search and filters.`);
         return;
       }
-      saveBlob(csvBlob(sectionCsv(section, rows, chosen)), `${section.file}-${localDateISO()}.csv`);
+      saveBlob(csvBlob(sectionCsv(section, rows, chosen)), `${section.file}-${istDateISO()}.csv`);
       rememberFields(section.file, chosen);
       onClose();
     } catch (err) {
@@ -607,7 +607,7 @@ function ImportDialog<T>({
         {alreadyImported && !saving && (
           <p className="rounded-xl border border-warning/30 bg-warning-bg p-3 text-sm text-warning">
             You already imported this exact file at{" "}
-            {previous.at.toLocaleTimeString("en-IN", { hour: "2-digit", minute: "2-digit" })}. Importing it again adds
+            {previous.at.toLocaleTimeString("en-IN", { timeZone: IST, hour: "2-digit", minute: "2-digit" })}. Importing it again adds
             its new rows a second time. Only continue if that is what you want.
           </p>
         )}

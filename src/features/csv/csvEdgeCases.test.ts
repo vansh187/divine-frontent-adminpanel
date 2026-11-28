@@ -99,9 +99,12 @@ describe("export", () => {
     await expect(fetchAllPages(fetchPage)).rejects.toBeInstanceOf(ExportTooLargeError);
   });
 
-  it("writes timestamps in local time, in a form Excel reads as a date-time", () => {
-    const local = new Date(2026, 10, 1, 16, 5);
-    expect(stamp(local.toISOString())).toBe("2026-11-01 16:05");
+  it("writes timestamps in India time, whatever the admin's own time zone, in a form Excel reads as a date-time", () => {
+    expect(stamp("2026-11-01T10:35:00Z")).toBe("2026-11-01 16:05");
+    expect(stamp("2026-11-01T10:35:00.000000+00:00")).toBe("2026-11-01 16:05");
+    // No offset: the backend's UTC.
+    expect(stamp("2026-11-01T10:35:00")).toBe("2026-11-01 16:05");
+    expect(stamp("2026-11-01T20:00:00Z")).toBe("2026-11-02 01:30");
     expect(stamp(null)).toBe("");
     expect(stamp("not a date")).toBe("not a date");
   });

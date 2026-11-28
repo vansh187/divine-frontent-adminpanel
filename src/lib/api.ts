@@ -440,12 +440,86 @@ export interface ApiCustomerDetail {
   email: string | null;
   phone: string | null;
   source: "WEBSITE" | "OFFLINE_IMPORT";
+  /** When the account was created. Absent on an older backend. */
+  created_at?: string;
+  /**
+   * The customer's own latest successful action (a login, payment, download...). Admin changes,
+   * imports and failed logins don't count. Absent on an older backend.
+   */
+  last_activity_at?: string | null;
   plots: ApiCustomerPlot[];
 }
 
 /** A customer with each of their plots and its payment plan. */
 export function getCustomerDetail(accessToken: string, customerId: string): Promise<ApiCustomerDetail> {
   return authRequest<ApiCustomerDetail>(`/admin/customers/${encodeURIComponent(customerId)}`, accessToken);
+}
+
+/** Who did it. "broker" is reserved: nothing writes it yet. */
+export type ActivityActorType = "customer" | "admin" | "broker" | "system";
+
+/** One entry of a customer's activity log. Entries are never edited or deleted. */
+export interface ApiCustomerActivity {
+  id: string;
+  /** e.g. "auth.login". Never hard-code the list: new ones are added without notice. */
+  event_type: string;
+  /** The part of event_type before the dot, e.g. "auth". */
+  category: string;
+  outcome: "success" | "failure";
+  actor_type: ActivityActorType | (string & {});
+  actor_id: string | null;
+  /** The admin's name at the time; null for customer and system entries. */
+  actor_name: string | null;
+  entity_type: string | null;
+  entity_id: string | null;
+  /** A ready-to-show line. Plain text: it can hold what customers and admins typed. */
+  message: string;
+  /** Depends on the event; `changes` ({field: {from, to}}) on an admin's edit, `reason` on a failure. */
+  details: Record<string, unknown> | null;
+  ip_address: string | null;
+  user_agent: string | null;
+  /** Matches the server logs' request id, for support. */
+  request_id: string | null;
+  /** UTC */
+  occurred_at: string;
+}
+
+export interface CustomerActivityPage {
+  items: ApiCustomerActivity[];
+  /** Send back unchanged as `cursor` for the next (older) page; null on the last page. */
+  next_cursor: string | null;
+}
+
+export interface CustomerActivityParams {
+  /** 1-100; the server's default is 50. */
+  limit?: number;
+  /** The previous page's next_cursor, as is. */
+  cursor?: string;
+  category?: string;
+  event_type?: string;
+  actor_type?: ActivityActorType;
+  outcome?: "success" | "failure";
+  /** YYYY-MM-DD, an IST calendar day, inclusive. */
+  from?: string;
+  /** YYYY-MM-DD, an IST calendar day, inclusive; at most 366 days after `from`. */
+  to?: string;
+}
+
+/** A customer's activity, newest first, a page at a time. */
+export function listCustomerActivity(
+  accessToken: string,
+  customerId: string,
+  params: CustomerActivityParams = {}
+): Promise<CustomerActivityPage> {
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined && value !== "") query.set(key, String(value));
+  }
+  const qs = query.toString();
+  return authRequest<CustomerActivityPage>(
+    `/admin/customers/${encodeURIComponent(customerId)}/activity${qs ? `?${qs}` : ""}`,
+    accessToken
+  );
 }
 
 export interface PlotPaymentTermsPayload {

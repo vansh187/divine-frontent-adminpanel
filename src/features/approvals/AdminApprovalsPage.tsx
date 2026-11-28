@@ -6,6 +6,7 @@ import { PageHeader } from "../../components/ui/PageHeader";
 import { Table, Td, Th, THead, Tr } from "../../components/ui/Table";
 import { ApiError, decideAdminApproval, listAdminApprovals, type AdminApprovalStatus, type ApiAdminApproval } from "../../lib/api";
 import { useAuth } from "../../lib/auth";
+import { formatDateTime } from "../../lib/format";
 
 const TABS: { id: AdminApprovalStatus; label: string }[] = [
   { id: "pending", label: "Pending" }, { id: "approved", label: "Approved" }, { id: "rejected", label: "Rejected" },
@@ -30,9 +31,7 @@ function approvalErrorMessage(err: unknown, action: "load" | "decide"): string {
 }
 
 function date(value: string | null) {
-  if (!value) return "—";
-  const parsed = new Date(value);
-  return Number.isNaN(parsed.getTime()) ? value : parsed.toLocaleString();
+  return value ? formatDateTime(value) : "—";
 }
 
 export function AdminApprovalsPage() {

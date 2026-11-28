@@ -11,7 +11,7 @@ import {
   type BookingListParams,
   type BookingStatus,
 } from "../../lib/api";
-import { localDateISO } from "../../lib/format";
+import { istDateISO } from "../../lib/format";
 import { distinctApplicants } from "../../lib/applicants";
 import { CustomerPaymentPlans, comparePlotRows } from "./CustomerPaymentPlans";
 
@@ -505,7 +505,7 @@ describe("CustomerPaymentPlans - partial failures, order and names", () => {
     const user = userEvent.setup();
     renderSection();
     await user.click(await screen.findByRole("button", { name: "Enter prices" }));
-    expect(screen.getByLabelText("Booking date")).toHaveAttribute("max", localDateISO());
+    expect(screen.getByLabelText("Booking date")).toHaveAttribute("max", istDateISO());
   });
 });
 

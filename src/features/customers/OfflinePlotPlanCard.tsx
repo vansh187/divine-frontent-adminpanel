@@ -14,7 +14,7 @@ import {
   type PlotPaymentTermsPayload,
 } from "../../lib/api";
 import { saveBlob } from "../../lib/download";
-import { formatCurrency, formatDate, localDateISO } from "../../lib/format";
+import { formatCurrency, formatDate, istDateISO } from "../../lib/format";
 import { PlanCardHeader } from "../bookings/PaymentPlanCard";
 import { planTitle } from "../bookings/planTitle";
 import { DemandLetterOnWebsite } from "./DemandLetterOnWebsite";
@@ -129,7 +129,7 @@ export function OfflinePlotPlanCard({
   const title = `Payment Plan${place ? ` — ${place}` : ""}`;
   const planName = planTitle(plot.payment_plan);
   const coApplicants = plot.co_applicant_names ?? [];
-  const today = localDateISO();
+  const today = istDateISO();
   // Saving replaces the plot's terms: without a sale price its instalments and demand letter go.
   // A plot with a booking keeps its prices and amount received: the server refuses to remove them.
   const dropsSchedule = !plot.booking_id && plot.sale_price != null && form.sale_price.trim() === "";

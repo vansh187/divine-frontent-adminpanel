@@ -155,7 +155,7 @@ const BOOKING_DOCUMENTS: {
   {
     kind: "allotment",
     label: "Allotment Letter",
-    description: "Provisional allotment letter with the plot details and payment schedule.",
+    description: "The allotment letter the customer gets: allottee, plot, terms and the plot's payment plan.",
     download: downloadAllotmentLetter,
     filenamePrefix: "Allotment-Letter",
     bookedOnly: true,

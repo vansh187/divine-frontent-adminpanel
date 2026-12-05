@@ -42,6 +42,7 @@ const CATEGORY_ICONS: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
   kyc: IconShield,
   document: IconFile,
   demand_letter: IconFile,
+  allotment_letter: IconFile,
   payment_plan: IconPaymentPlans,
   refund: IconRefunds,
   visit: IconVisits,

@@ -17,7 +17,8 @@ import { saveBlob } from "../../lib/download";
 import { formatCurrency, formatDate, istDateISO } from "../../lib/format";
 import { PlanCardHeader } from "../bookings/PaymentPlanCard";
 import { planTitle } from "../bookings/planTitle";
-import { DemandLetterOnWebsite } from "./DemandLetterOnWebsite";
+import { AllotmentLetterButtons } from "./AllotmentLetterButtons";
+import { AllotmentLetterOnWebsite, DemandLetterOnWebsite } from "./DemandLetterOnWebsite";
 import { PlotPlanPicker } from "./PlotPlanPicker";
 
 /** Backend error codes for a plot's terms, worded for the admin. */
@@ -111,7 +112,7 @@ export function OfflinePlotPlanCard({
   /** Shown in their place when the plot's booking couldn't be checked for them. */
   pendingUnknown?: ReactNode;
   onSaved: (plot: ApiCustomerPlot) => void;
-  /** Its demand letter was shown on, or hidden from, the customer's website account. */
+  /** Its demand or allotment letter was shown on, or hidden from, the customer's website account. */
   onShownChanged?: (plot: ApiCustomerPlot) => void;
   /** The server refused a change because a submitted payment is waiting. */
   onPaymentAwaiting?: () => void;
@@ -243,6 +244,7 @@ export function OfflinePlotPlanCard({
         />
       </div>
       <DemandLetterOnWebsite accessToken={accessToken} customerId={customerId} plot={plot} onSaved={onShownChanged} />
+      <AllotmentLetterOnWebsite accessToken={accessToken} customerId={customerId} plot={plot} onSaved={onShownChanged} />
     </div>
   );
 
@@ -414,6 +416,7 @@ export function OfflinePlotPlanCard({
                 </Button>
               </>
             )}
+            <AllotmentLetterButtons accessToken={accessToken} customerId={customerId} plot={plot} />
             {plot.terms_editable &&
               (plot.terms_status === "complete" ? (
                 <>

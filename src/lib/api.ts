@@ -431,6 +431,13 @@ export interface ApiCustomerPlot {
    * per plot by an admin; off by default. Absent on an older backend.
    */
   demand_letter_on_website?: boolean;
+  /** The same for its allotment letter. Absent on an older backend. */
+  allotment_letter_on_website?: boolean;
+  /**
+   * The allotment letter's date (YYYY-MM-DD, IST): the day an admin first showed it on the website,
+   * kept when it is hidden again. Null until then; the admin's copy is dated today meanwhile.
+   */
+  allotment_letter_issued_on?: string | null;
   schedule: ApiCustomerPlotScheduleRow[];
 }
 
@@ -574,6 +581,32 @@ export function setPlotDemandLetterOnWebsite(
 export function downloadPlotDemandLetter(accessToken: string, customerId: string, documentId: string) {
   return authDownloadRequest(
     `/admin/customers/${encodeURIComponent(customerId)}/plots/${encodeURIComponent(documentId)}/demand-letter`,
+    accessToken
+  );
+}
+
+/**
+ * Shows (true) or hides (false) one plot's allotment letter on the customer's website account. The
+ * first time it is shown dates the letter. 404 plot_not_found when it isn't this customer's;
+ * 409 booking_not_active to show it for a rejected or cancelled booking.
+ */
+export function setPlotAllotmentLetterOnWebsite(
+  accessToken: string,
+  customerId: string,
+  documentId: string,
+  onWebsite: boolean
+): Promise<ApiCustomerPlot> {
+  return authRequest<ApiCustomerPlot>(
+    `/admin/customers/${encodeURIComponent(customerId)}/plots/${encodeURIComponent(documentId)}/allotment-letter-on-website`,
+    accessToken,
+    { method: "PUT", body: JSON.stringify({ on_website: onWebsite }) }
+  );
+}
+
+/** The plot's Allotment Letter (the same PDF the customer gets), shown on the website or not. */
+export function downloadPlotAllotmentLetter(accessToken: string, customerId: string, documentId: string) {
+  return authDownloadRequest(
+    `/admin/customers/${encodeURIComponent(customerId)}/plots/${encodeURIComponent(documentId)}/allotment-letter`,
     accessToken
   );
 }
@@ -1031,7 +1064,11 @@ export function downloadApplicationForm(accessToken: string, bookingId: string) 
   return authDownloadRequest(`/admin/bookings/${encodeURIComponent(bookingId)}/application-form`, accessToken);
 }
 
-/** Generated Provisional Allotment Letter — booked plots only (409 booking_not_booked otherwise). */
+/**
+ * The booking's Allotment Letter: the same letter the customer gets and the Customers page offers
+ * (dated the day it was first shown on the website, with the plot's payment plan). Booked plots only
+ * (409 booking_not_booked otherwise).
+ */
 export function downloadAllotmentLetter(accessToken: string, bookingId: string) {
   return authDownloadRequest(`/admin/bookings/${encodeURIComponent(bookingId)}/allotment-letter`, accessToken);
 }

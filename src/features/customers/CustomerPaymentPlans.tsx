@@ -19,7 +19,8 @@ import { bookingApplicant, distinctApplicants } from "../../lib/applicants";
 import { fetchPages } from "../../lib/pagination";
 import { PaymentPlanCard, PlanCardHeader } from "../bookings/PaymentPlanCard";
 import { planTitle } from "../bookings/planTitle";
-import { DemandLetterOnWebsite } from "./DemandLetterOnWebsite";
+import { AllotmentLetterButtons } from "./AllotmentLetterButtons";
+import { AllotmentLetterOnWebsite, DemandLetterOnWebsite } from "./DemandLetterOnWebsite";
 import { OfflinePlotPlanCard, TERMS_STATUS_LABELS } from "./OfflinePlotPlanCard";
 
 interface PlotPlanRow {
@@ -244,7 +245,7 @@ export function CustomerPaymentPlans({
     return <Card className="p-5 text-sm text-text-muted">Loading payment plans...</Card>;
   }
   const offlinePlots = plots.filter((plot) => plot.record_type === "offline");
-  // A website booking's own record, for its demand letter's setting on the website.
+  // A website booking's own record, for its letters' settings on the website and its allotment letter.
   const recordOf = (bookingId: string) =>
     plots.find((plot) => plot.record_type === "website" && plot.booking_id === bookingId);
   // An offline plot with a booking is one plot: shown once, as its plot card (which links to
@@ -355,7 +356,15 @@ export function CustomerPaymentPlans({
               </Link>
             </div>
             {record && (
-              <DemandLetterOnWebsite accessToken={accessToken} customerId={customerId} plot={record} onSaved={replacePlot} />
+              <>
+                <DemandLetterOnWebsite accessToken={accessToken} customerId={customerId} plot={record} onSaved={replacePlot} />
+                <AllotmentLetterOnWebsite accessToken={accessToken} customerId={customerId} plot={record} onSaved={replacePlot} />
+                {typeof record.allotment_letter_on_website === "boolean" && (
+                  <div className="flex max-w-xs flex-wrap justify-end gap-2">
+                    <AllotmentLetterButtons accessToken={accessToken} customerId={customerId} plot={record} />
+                  </div>
+                )}
+              </>
             )}
           </div>
         );

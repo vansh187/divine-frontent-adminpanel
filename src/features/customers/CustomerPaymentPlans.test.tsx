@@ -21,6 +21,8 @@ const getCustomerDetail = vi.fn();
 const setPlotPaymentTerms = vi.fn();
 const downloadPlotDemandLetter = vi.fn();
 const setPlotDemandLetterOnWebsite = vi.fn();
+const setPlotAllotmentLetterOnWebsite = vi.fn();
+const downloadPlotAllotmentLetter = vi.fn();
 const listAdminPaymentPlans = vi.fn();
 vi.mock("../../lib/api", async (importOriginal) => ({
   ...(await importOriginal<typeof import("../../lib/api")>()),
@@ -31,6 +33,8 @@ vi.mock("../../lib/api", async (importOriginal) => ({
   setPlotPaymentTerms: (...args: unknown[]) => setPlotPaymentTerms(...args),
   downloadPlotDemandLetter: (...args: unknown[]) => downloadPlotDemandLetter(...args),
   setPlotDemandLetterOnWebsite: (...args: unknown[]) => setPlotDemandLetterOnWebsite(...args),
+  setPlotAllotmentLetterOnWebsite: (...args: unknown[]) => setPlotAllotmentLetterOnWebsite(...args),
+  downloadPlotAllotmentLetter: (...args: unknown[]) => downloadPlotAllotmentLetter(...args),
 }));
 const saveBlob = vi.fn();
 vi.mock("../../lib/download", () => ({ saveBlob: (...args: unknown[]) => saveBlob(...args) }));
@@ -120,6 +124,8 @@ beforeEach(() => {
   setPlotPaymentTerms.mockReset();
   downloadPlotDemandLetter.mockReset();
   setPlotDemandLetterOnWebsite.mockReset();
+  setPlotAllotmentLetterOnWebsite.mockReset();
+  downloadPlotAllotmentLetter.mockReset();
   listAdminPaymentPlans.mockReset();
   saveBlob.mockReset();
 });
@@ -882,5 +888,151 @@ describe("CustomerPaymentPlans - showing a plot's demand letter on the customer'
     answer({ ...plot, demand_letter_on_website: true });
     await Promise.resolve();
     expect(setPlotDemandLetterOnWebsite).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("CustomerPaymentPlans - a plot's allotment letter", () => {
+  const dropdown = (plot: string) => screen.getByRole("combobox", { name: `Show allotment letter on website for plot ${plot}` });
+  const demandDropdown = (plot: string) =>
+    screen.getByRole("combobox", { name: `Show demand letter on website for plot ${plot}` });
+  const shown = { demand_letter_on_website: false, allotment_letter_on_website: false, allotment_letter_issued_on: null };
+
+  it("has its own Yes / No, apart from the demand letter's, and says the date the first Yes gave it", async () => {
+    const user = userEvent.setup();
+    const plots = [offlinePlot("D7", shown), offlinePlot("D8", shown)];
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots });
+    setPlotAllotmentLetterOnWebsite.mockImplementation(async (_t: string, _c: string, doc: string, on: boolean) => ({
+      ...plots.find((p) => p.document_id === doc)!,
+      allotment_letter_on_website: on,
+      allotment_letter_issued_on: "2026-11-03",
+    }));
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    const card = within(cardOf(screen.getByRole("heading", { name: /Plot D7/ })));
+    expect(dropdown("D7")).toHaveValue("no");
+    expect(card.getByText("Hidden from the customer's website.")).toBeInTheDocument();
+
+    await user.selectOptions(dropdown("D7"), "yes");
+    expect(setPlotAllotmentLetterOnWebsite).toHaveBeenCalledTimes(1);
+    expect(setPlotAllotmentLetterOnWebsite).toHaveBeenCalledWith("token", CUSTOMER, "DOC-D7", true);
+    expect(setPlotDemandLetterOnWebsite).not.toHaveBeenCalled();
+    await waitFor(() => expect(dropdown("D7")).toHaveValue("yes"));
+    expect(card.getByText("Dated 3 Nov 2026.")).toBeInTheDocument();
+    expect(demandDropdown("D7")).toHaveValue("no");
+    expect(dropdown("D8")).toHaveValue("no");
+  });
+
+  it("explains a booking that was rejected or cancelled", async () => {
+    const user = userEvent.setup();
+    setPlotAllotmentLetterOnWebsite.mockRejectedValue(new ApiError(409, "booking_not_active", "booking_not_active"));
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [offlinePlot("D7", shown)] });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    await user.selectOptions(dropdown("D7"), "yes");
+    expect(await screen.findByRole("alert")).toHaveTextContent(/rejected or cancelled/);
+    expect(dropdown("D7")).toHaveValue("no");
+  });
+
+  it("can be downloaded by the admin whether or not it is shown, even before the plot has prices", async () => {
+    const user = userEvent.setup();
+    const blob = new Blob(["%PDF"], { type: "application/pdf" });
+    downloadPlotAllotmentLetter.mockResolvedValue({ blob, filename: "allotment-letter-DOC-D7.pdf" });
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [offlinePlot("D7", shown)] });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    // No prices: no demand letter, but the allotment letter is there.
+    expect(screen.queryByRole("button", { name: "Download demand letter" })).not.toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Download allotment letter for plot D7" }));
+    expect(downloadPlotAllotmentLetter).toHaveBeenCalledWith("token", CUSTOMER, "DOC-D7");
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, "allotment-letter-DOC-D7.pdf"));
+  });
+
+  it("says when the download fails", async () => {
+    const user = userEvent.setup();
+    downloadPlotAllotmentLetter.mockRejectedValue(new TypeError("Failed to fetch"));
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [offlinePlot("D7", shown)] });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    await user.click(screen.getByRole("button", { name: "Download allotment letter for plot D7" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("The allotment letter could not be downloaded. Please try again.");
+    expect(saveBlob).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Download allotment letter for plot D7" })).toBeEnabled();
+  });
+
+  it("is on a website booking's card too, for that booking's own record", async () => {
+    const user = userEvent.setup();
+    const record = offlinePlot("A12", { record_type: "website", booking_id: "BK-A12", document_id: "DOC-WEB",
+      terms_editable: false, ...shown });
+    listBookings.mockResolvedValue(page([item("BK-A12")]));
+    getBooking.mockImplementation(async (_t: string, id: string) => detail(id, "Plan", ["Row"]));
+    getCustomerDetail.mockResolvedValue({ plots: [record] });
+    setPlotAllotmentLetterOnWebsite.mockResolvedValue({ ...record, allotment_letter_on_website: true });
+    downloadPlotAllotmentLetter.mockResolvedValue({ blob: new Blob(["%PDF"]), filename: null });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot A12/ });
+    await user.selectOptions(dropdown("A12"), "yes");
+    expect(setPlotAllotmentLetterOnWebsite).toHaveBeenCalledWith("token", CUSTOMER, "DOC-WEB", true);
+    await waitFor(() => expect(dropdown("A12")).toHaveValue("yes"));
+    await user.click(screen.getByRole("button", { name: "Download allotment letter for plot A12" }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(expect.any(Blob), "Allotment-Letter-A12.pdf"));
+  });
+
+  it("keeps a newer setting of one letter when the other letter's slower save answers", async () => {
+    const user = userEvent.setup();
+    const plot = offlinePlot("D7", shown);
+    let demandAnswer!: (p: ApiCustomerPlot) => void;
+    setPlotDemandLetterOnWebsite.mockReturnValue(new Promise((resolve) => (demandAnswer = resolve)));
+    setPlotAllotmentLetterOnWebsite.mockResolvedValue({
+      ...plot,
+      allotment_letter_on_website: true,
+      allotment_letter_issued_on: "2026-11-03",
+    });
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [plot] });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    await user.selectOptions(demandDropdown("D7"), "yes");
+    await user.selectOptions(dropdown("D7"), "yes");
+    await waitFor(() => expect(dropdown("D7")).toHaveValue("yes"));
+    // The demand save read the plot before the allotment letter was shown.
+    demandAnswer({ ...plot, demand_letter_on_website: true });
+    await waitFor(() => expect(demandDropdown("D7")).toHaveValue("yes"));
+    expect(dropdown("D7")).toHaveValue("yes");
+    expect(screen.getByText("Dated 3 Nov 2026.")).toBeInTheDocument();
+  });
+
+  it("asks the server once for a view and a download of the same letter", async () => {
+    const user = userEvent.setup();
+    const blob = new Blob(["%PDF"], { type: "application/pdf" });
+    downloadPlotAllotmentLetter.mockResolvedValue({ blob, filename: "allotment-letter-DOC-D7.pdf" });
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [offlinePlot("D7", shown)] });
+    renderSection();
+
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    await user.click(screen.getByRole("button", { name: "View allotment letter for plot D7" }));
+    await user.click((await screen.findAllByRole("button", { name: "Close" }))[0]);
+    await user.click(screen.getByRole("button", { name: "Download allotment letter for plot D7" }));
+    await waitFor(() => expect(saveBlob).toHaveBeenCalledWith(blob, "allotment-letter-DOC-D7.pdf"));
+    expect(downloadPlotAllotmentLetter).toHaveBeenCalledTimes(1);
+  });
+
+  it("isn't offered by an older server that doesn't send it", async () => {
+    listBookings.mockResolvedValue(page([]));
+    getCustomerDetail.mockResolvedValue({ plots: [offlinePlot("D7", { demand_letter_on_website: false })] });
+    renderSection();
+    await screen.findByRole("heading", { name: /Plot D7/ });
+    expect(screen.queryByRole("combobox", { name: /allotment/ })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /allotment letter/ })).not.toBeInTheDocument();
   });
 });
